@@ -144,11 +144,108 @@ export class KategoriService {
     }
   }
 
-  update(id: number, updateKategoriDto: UpdateKategoriDto) {
-    return `This action updates a #${id} kategori`;
+  //buat fungsi update data kategori
+  async update(id: number, updateKategoriDto: UpdateKategoriDto) {
+    // return `This action updates a #${id} kategori`;
+
+    try {
+      //tampilkan data berrdasarkan id
+      const data = await this.prisma.kategori.findUnique({
+        where: { id: id },
+      });
+
+      //jika data tidak ditemukan
+      if (!data) {
+        throw new NotFoundException({
+          success: false,
+          message: 'Data kategori tidak ditemukan',
+          metadata: {
+            status: HttpStatus.NOT_FOUND,
+          },
+        });
+      }
+
+      //jika data ditemukan
+      // buat variable untuk filter nama
+      const nama_filter = (updateKategoriDto.nama ?? '')
+        .replace(/\s/g, '')
+        .toLowerCase()
+        .trim();
+      //ubah data kategori berdasarkan id
+      await this.prisma.kategori.update({
+        where: { id: id },
+        data: {
+          email: updateKategoriDto.email,
+          nama: updateKategoriDto.nama,
+          nama_filter: nama_filter,
+        },
+      });
+      return {
+        success: true,
+        message: 'Data kategori berhasil diupdate',
+        metadata: {
+          status: HttpStatus.OK,
+        },
+      };
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new BadRequestException({
+        success: false,
+        message: 'Parameter / slug ID harus angka',
+        metadata: {
+          status: HttpStatus.BAD_REQUEST,
+        },
+      });
+    }
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} kategori`;
+  //buat fungsi hapus data kategori
+  async remove(id: number) {
+    // return `This action removes a #${id} kategori`;
+
+    try {
+      //tampilkan data berrdasarkan id
+      const data = await this.prisma.kategori.findUnique({
+        where: { id: id },
+      });
+
+      //jika data tidak ditemukan
+      if (!data) {
+        throw new NotFoundException({
+          success: false,
+          message: 'Data kategori tidak ditemukan',
+          metadata: {
+            status: HttpStatus.NOT_FOUND,
+          },
+        });
+      }
+
+      //jika data ditemukan
+      //hapus data kategori berdasarkan id
+
+      await this.prisma.kategori.delete({
+        where: { id: id },
+      });
+      return {
+        success: true,
+        message: 'Data kategori berhasil dihapus',
+        metadata: {
+          status: HttpStatus.OK,
+        },
+      };
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new BadRequestException({
+        success: false,
+        message: 'Parameter / slug ID harus angka',
+        metadata: {
+          status: HttpStatus.BAD_REQUEST,
+        },
+      });
+    }
   }
 }
