@@ -1,8 +1,15 @@
-import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateKategoriDto } from './dto/create-kategori.dto';
 import { UpdateKategoriDto } from './dto/update-kategori.dto';
 import { PrismaService } from '../prisma.service';
-import { metadata } from 'reflect-metadata/no-conflict';
+import { notExistKategori } from 'src/common/utils/not-exist-kategori.util';
 
 @Injectable()
 export class KategoriService {
@@ -26,7 +33,6 @@ export class KategoriService {
     const exist = await this.prisma.kategori.findFirst({
       where: {
         nama_filter: nama_filter,
-        email: createKategoriDto.email,
       },
     });
 
@@ -34,7 +40,7 @@ export class KategoriService {
     if (exist) {
       throw new ConflictException({
         success: false,
-        message: 'Data Kategori gagal disimpan ! (nama kategori sudah ada)',
+        message: process.env.FAILED_SAVE,
         metadata: {
           status: HttpStatus.CONFLICT,
         },
@@ -45,7 +51,6 @@ export class KategoriService {
     // simpan data kategori
     await this.prisma.kategori.create({
       data: {
-        email: createKategoriDto.email,
         nama: createKategoriDto.nama,
         nama_filter: nama_filter,
       },
@@ -53,7 +58,7 @@ export class KategoriService {
 
     return {
       success: true,
-      message: 'Data Kategori berhasil disimpan',
+      message: process.env.SUCCESS_SAVE,
       metadata: {
         status: HttpStatus.CREATED,
       },
@@ -81,7 +86,7 @@ export class KategoriService {
       // );
       throw new NotFoundException({
         success: false,
-        message: 'Data kategori tidak ditemukan',
+        message: process.env.MISSING_SAVE,
         metadata: {
           status: HttpStatus.NOT_FOUND,
           total_data: data.length,
@@ -105,21 +110,12 @@ export class KategoriService {
     // return `This action returns a #${id} kategori`;
 
     try {
-      //tampilkan data berrdasarkan id
-      const data = await this.prisma.kategori.findUnique({
-        where: { id: id },
-      });
-
-      //jika data tidak ditemukan
-      if (!data) {
-        throw new NotFoundException({
-          success: false,
-          message: 'Data kategori tidak ditemukan',
-          metadata: {
-            status: HttpStatus.NOT_FOUND,
-          },
-        });
-      }
+      //panggil fungsi notExistKategori untuk cek data kategori
+      const data = await notExistKategori(
+        this.prisma.kategori,
+        id,
+        'Data kategori tidak ditemukan !',
+      );
 
       //jika data ditemukan
       return {
@@ -150,32 +146,42 @@ export class KategoriService {
 
     try {
       //tampilkan data berrdasarkan id
-      const data = await this.prisma.kategori.findUnique({
-        where: { id: id },
-      });
-
-      //jika data tidak ditemukan
-      if (!data) {
-        throw new NotFoundException({
-          success: false,
-          message: 'Data kategori tidak ditemukan',
-          metadata: {
-            status: HttpStatus.NOT_FOUND,
-          },
-        });
-      }
-
+      await notExistKategori(
+        this.prisma.kategori,
+        id,
+        'Data kategori tidak ditemukan !',
+      );
       //jika data ditemukan
       // buat variable untuk filter nama
       const nama_filter = (updateKategoriDto.nama ?? '')
         .replace(/\s/g, '')
         .toLowerCase()
         .trim();
+
+      //cek apakah nama kategori sudah ada
+      const exist = await this.prisma.kategori.findFirst({
+        where: {
+          NOT: { id: id },
+          nama_filter: nama_filter,
+        },
+      });
+
+      //jika nama kategori sudah ada
+      if (exist) {
+        throw new ConflictException({
+          success: false,
+          message: 'Data Kategori gagal diubah ! (nama kategori sudah ada)',
+          metadata: {
+            status: HttpStatus.CONFLICT,
+          },
+        });
+      }
+
+      //jika nama kategori beum ada
       //ubah data kategori berdasarkan id
       await this.prisma.kategori.update({
         where: { id: id },
         data: {
-          email: updateKategoriDto.email,
           nama: updateKategoriDto.nama,
           nama_filter: nama_filter,
         },
@@ -188,7 +194,16 @@ export class KategoriService {
         },
       };
     } catch (error) {
-      if (error instanceof NotFoundException) {
+      // if (
+      //   error instanceof NotFoundException ||
+      //   error instanceof ConflictException
+      // ) {
+      //   throw error;
+      // }
+      // if (error instanceof ConflictException) {
+      //   throw error;
+      // }
+      if (error instanceof HttpException) {
         throw error;
       }
       throw new BadRequestException({
@@ -207,20 +222,11 @@ export class KategoriService {
 
     try {
       //tampilkan data berrdasarkan id
-      const data = await this.prisma.kategori.findUnique({
-        where: { id: id },
-      });
-
-      //jika data tidak ditemukan
-      if (!data) {
-        throw new NotFoundException({
-          success: false,
-          message: 'Data kategori tidak ditemukan',
-          metadata: {
-            status: HttpStatus.NOT_FOUND,
-          },
-        });
-      }
+      await notExistKategori(
+        this.prisma.kategori,
+        id,
+        'Data kategori tidak ditemukan !',
+      );
 
       //jika data ditemukan
       //hapus data kategori berdasarkan id
