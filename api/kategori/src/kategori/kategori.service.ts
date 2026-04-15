@@ -10,6 +10,7 @@ import { CreateKategoriDto } from './dto/create-kategori.dto';
 import { UpdateKategoriDto } from './dto/update-kategori.dto';
 import { PrismaService } from '../prisma.service';
 import { notExistKategori } from 'src/common/utils/not-exist-kategori.util';
+import { conflictKategori } from 'src/common/utils/config-kategori.util';
 
 @Injectable()
 export class KategoriService {
@@ -20,32 +21,12 @@ export class KategoriService {
     // return 'This action adds a new kategori';
 
     // buat variable untuk filter nama
-    const nama_filter = createKategoriDto.nama
-      .replace(/\s/g, '')
-      .toLowerCase()
-      .trim();
-
-    // return {
-    //   nama: nama_filter,
-    // };
-
-    // apakha nama katagori sudah ada
-    const exist = await this.prisma.kategori.findFirst({
-      where: {
-        nama_filter: nama_filter,
-      },
-    });
-
-    //jika nama kategori sudah ada
-    if (exist) {
-      throw new ConflictException({
-        success: false,
-        message: process.env.FAILED_SAVE,
-        metadata: {
-          status: HttpStatus.CONFLICT,
-        },
-      });
-    }
+    // panggil fungsi conflictKategori untuk cek nama kategori
+    const nama_filter = await conflictKategori(
+      this.prisma.kategori,
+      process.env.FAILED_SAVE!,
+      createKategoriDto.nama,
+    );
 
     //jika nama kategori beum ada
     // simpan data kategori
@@ -153,29 +134,12 @@ export class KategoriService {
       );
       //jika data ditemukan
       // buat variable untuk filter nama
-      const nama_filter = (updateKategoriDto.nama ?? '')
-        .replace(/\s/g, '')
-        .toLowerCase()
-        .trim();
-
-      //cek apakah nama kategori sudah ada
-      const exist = await this.prisma.kategori.findFirst({
-        where: {
-          NOT: { id: id },
-          nama_filter: nama_filter,
-        },
-      });
-
-      //jika nama kategori sudah ada
-      if (exist) {
-        throw new ConflictException({
-          success: false,
-          message: 'Data Kategori gagal diubah ! (nama kategori sudah ada)',
-          metadata: {
-            status: HttpStatus.CONFLICT,
-          },
-        });
-      }
+      const nama_filter = await conflictKategori(
+        this.prisma.kategori,
+        process.env.FAILED_UPDATE!,
+        updateKategoriDto.nama ?? '',
+        id,
+      );
 
       //jika nama kategori beum ada
       //ubah data kategori berdasarkan id
